@@ -77,7 +77,14 @@ export default function Page() {
   const [account, setAccount] = useState<AdenaAccount | null>(null);
   const [hasAdena, setHasAdena] = useState(false);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
-  const [actionMsg, setActionMsg] = useState<string>("");
+  type ToastKind = "error" | "success" | "pending";
+  const [toast, setToast] = useState<{ kind: ToastKind; text: string } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((kind: ToastKind, text: string) => {
+    setToast({ kind, text });
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 8000);
+  }, []);
   const [feed, setFeed] = useState<WebhookEntryView[]>([]);
   const [verifyView, setVerifyView] = useState<VerifyView | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -123,23 +130,23 @@ export default function Page() {
       setAccount(await adenaConnect());
       setShowInstallHelp(false);
     } catch (e) {
-      setActionMsg(e instanceof Error ? e.message : "Adena connection failed");
+      showToast("error", e instanceof Error ? e.message : "Adena connection failed");
     }
-  }, []);
+  }, [showToast]);
 
   const act = useCallback(
     async (label: string, pkg: string, func: string, args: string[], send = "") => {
       if (!account) return;
-      setActionMsg(`${label}: waiting for Adena signature…`);
+      showToast("pending", `${label}: waiting for Adena signature…`);
       try {
         await adenaCall(account, pkg, func, args, send);
-        setActionMsg(`${label}: transaction broadcast. The monitor refreshes automatically.`);
+        showToast("success", `${label}: transaction broadcast. The monitor refreshes automatically.`);
         setTimeout(() => void refresh(), 6000);
       } catch (e) {
-        setActionMsg(`${label}: ${e instanceof Error ? e.message : "rejected or failed"}`);
+        showToast("error", `${label}: ${e instanceof Error ? e.message : "rejected or failed"}`);
       }
     },
-    [account, refresh],
+    [account, refresh, showToast],
   );
 
   // Quick actions: Adena when connected, otherwise the gnoweb $help
@@ -261,7 +268,6 @@ export default function Page() {
               ? "Connected via Adena — actions sign in your wallet and act on job #1 / subscription #1, the live demo instances."
               : "Not connected — actions open the matching gnoweb transaction form instead. Connect Adena (top right) to sign here."}
           </p>
-          {actionMsg && <p className="note mt">{actionMsg}</p>}
           <details className="mt">
             <summary>CLI &amp; gnoweb fallback (for operators without Adena)</summary>
             <div className="mt">
@@ -410,7 +416,7 @@ export default function Page() {
                   setVerifyView((await res.json()) as VerifyView);
                   void refreshFeed();
                 } catch (e) {
-                  setActionMsg(e instanceof Error ? e.message : "self-test failed");
+                  showToast("error", e instanceof Error ? e.message : "self-test failed");
                 }
               }}
             >
@@ -456,6 +462,14 @@ export default function Page() {
           <span className="mono">--gas-wanted 20000000</span>.
         </p>
       </main>
+      {toast && (
+        <div className={`toast ${toast.kind}`} role="status">
+          <span className="toast-text">{toast.text}</span>
+          <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => setToast(null)}>
+            ×
+          </button>
+        </div>
+      )}
     </>
   );
 }

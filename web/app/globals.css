@@ -140,3 +140,33 @@ code.cmd {
 }
 .feed-item { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .feed-item:last-child { border-bottom: none; }
+
+/* Floating action-result toast (bottom right, visible from any scroll position) */
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  max-width: 380px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.toast.error { background: #2a1215; border-color: var(--bad); color: #ffdcd8; }
+.toast.success { background: #0f2417; border-color: var(--accent); color: #c9f2d4; }
+.toast.pending { background: #26200d; border-color: var(--warn); color: #f5e3b3; }
+.toast-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
