@@ -7,6 +7,7 @@ export const VAULT = `gno.land/r/${NS}/axon_vault/v1`;
 export const SUB = `gno.land/r/${NS}/axon_sub/v1`;
 
 export const GNOWEB = `https://onyx.testnets.gno.land/r/${NS}/axon/v1`;
+export const GNOWEB_VAULT = `https://onyx.testnets.gno.land/r/${NS}/axon_vault/v1`;
 export const DEFAULT_RPC_URL = "https://rpc.onyx.testnets.gno.land:443";
 export const CHAIN_ID = "onyx-1";
 

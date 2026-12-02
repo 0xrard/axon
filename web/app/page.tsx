@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CORE, VAULT, GNOWEB, CHAIN_ID, helpLink } from "@/lib/config";
+import { CORE, VAULT, GNOWEB, GNOWEB_VAULT, CHAIN_ID, helpLink } from "@/lib/config";
 import {
   fetchSnapshot,
   type ChainSnapshot,
@@ -17,7 +17,6 @@ import {
 interface WebhookEntryView {
   receivedAt: string;
   valid: boolean;
-  expectedSig: string;
   receivedSig: string;
   id: number | null;
   topic: string | null;
@@ -215,7 +214,7 @@ export default function Page() {
             </p>
             <p className="note">
               1. In <strong>gnoweb</strong> (its built-in transaction forms):{" "}
-              <a href={helpLink("Accrue")} target="_blank" rel="noreferrer">Accrue</a> ·{" "}
+              <a href={`${GNOWEB_VAULT}$help&func=Accrue&n=100`} target="_blank" rel="noreferrer">Accrue</a> ·{" "}
               <a href={helpLink("FundJob", "&id=1")} target="_blank" rel="noreferrer">FundJob</a> ·{" "}
               <a href={helpLink("ExecuteJob", "&id=1")} target="_blank" rel="noreferrer">ExecuteJob</a> ·{" "}
               <a href={helpLink("FundSub", "&subID=1")} target="_blank" rel="noreferrer">FundSub</a> ·{" "}

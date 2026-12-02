@@ -19,7 +19,7 @@ Live on the Onyx testnet (`onyx-1`) — see the deployment table below.
 ```
                         Gno.land (Onyx, onyx-1)
  ┌──────────────────────────────────────────────────────────────┐
- │  target realm                core realm r/<ns>/axon/v0       │
+ │  target realm                core realm r/<ns>/axon/v1       │
  │  ┌─────────────┐  RegisterJob  ┌───────────────────────────┐ │
  │  │ axon_vault  │ ─────────────▶│ KEEPER                    │ │
  │  │ CheckUpkeep │               │  jobs, escrowed balances, │ │
@@ -45,7 +45,7 @@ Live on the Onyx testnet (`onyx-1`) — see the deployment table below.
 
 - **Keeper**: realms self-register a job (`RegisterJob`), fund it with `ugnot`, and any keeper account may call `ExecuteJob` when the job is due. The reward moves **only after** `PerformUpkeep` returns successfully, and accrues to the keeper's pending balance (`ClaimRewards` pays out).
 - **Event bus**: `Publish` never calls handlers. It appends the event to a bounded on-chain **outbox** and snapshots the pending deliveries. A relayer then calls `DeliverTo(eventID, subID)` — **one delivery per transaction** — so a panicking subscriber aborts only its own transaction. Failures are finalized by the attested `MarkDeliveryFailed`, which dead-letters the delivery and quarantines the subscriber after its failure budget is spent.
-- **Pure package** `p/<ns>/axon/v0`: shared interfaces (`UpkeepTarget`, `EventHandler`), view structs, validation, and the status SVG used by `Render()`.
+- **Pure package** `p/<ns>/axon/v1`: shared interfaces (`UpkeepTarget`, `EventHandler`), view structs, validation, and the status SVG used by `Render()`.
 - **CLI/daemon**: keeper loop polls the DoS-proof `DueJobsJSON()` getter (core state only) and confirms each candidate with a per-job `CheckJob`; delivery loop drains `PendingDeliveriesJSON()`; webhook loop relays `EventsSinceJSON(cursor)` with a persisted cursor, retry + exponential backoff, and HMAC-SHA256 signatures.
 
 ## Live deployment — Onyx (`onyx-1`)
@@ -111,8 +111,8 @@ transaction arguments are primitives, so objects cannot travel through
 package myrealm
 
 import (
-    lib  "gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v0"
-    core "gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v0"
+    lib  "gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1"
+    core "gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1"
 )
 
 // target is a package-level value of a type implementing both
@@ -135,10 +135,10 @@ func (t *myTarget) OnEvent(cur realm, ev lib.Event) { t.received++ }
 // Called once, from your own realm (e.g. an Init or admin function).
 // Note cross(cur): cross-realm calls take the crossing realm value.
 func RegisterSelf(cur realm, owner address) {
-    core.CreateTopic(cross(cur), "myrealm.tick")                    // optional
+    core.CreateTopic(cross(cur), "myrealm.tick", owner, true)         // optional; owner + open-or-ACL mode (v1)
     core.RegisterJob(cross(cur), "my-job", owner, target, 0,        // interval blocks (0 = every block)
         200_000, 3)                                                 // reward ugnot, max failures
-    core.Subscribe(cross(cur), "myrealm.tick", owner, target, 3)    // handler, max failures
+    core.Subscribe(cross(cur), "myrealm.tick", owner, target, 3, 0) // handler, max failures, delivery reward ugnot (v1; 0 = self-hosted)
 }
 ```
 
@@ -156,11 +156,11 @@ cd cli && go build -o axon .
 
 export AXON_KEY_PASSWORD='<your keybase password>'
 ./axon init --rpc https://rpc.onyx.testnets.gno.land:443 --chain-id onyx-1 \
-  --core gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v0 \
-  --vault gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v0 \
-  --sub  gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_sub/v0 \
+  --core gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1 \
+  --vault gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v1 \
+  --sub  gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_sub/v1 \
   --key <your-key-name> --keybase <your-keybase-dir> \
-  --gas-fee 9000ugnot --gas-wanted 8000000
+  --gas-fee 20000ugnot --gas-wanted 20000000
 
 ./axon job list
 ./axon job fund 1 --amount 500000
@@ -308,21 +308,24 @@ Verify with constant-time comparison (`hmac.Equal` in Go,
 ## Repository layout
 
 ```
-contracts/   Gno packages (pure lib, core realm, two demo realms) + gnowork.toml
-cli/         Go CLI + daemon (stdlib only) and its unit tests
-scripts/     local gnodev rehearsal, gnodev E2E, live Onyx E2E, mock webhook
-DEMO-SCRIPT.md  step-by-step for recording the live demo
+contracts/   Gno packages v0 + v1 (pure lib, core realm, two demo realms) + gnowork.toml
+cli/         Go CLI + daemon (stdlib only, defaults to the v1 paths) and its unit tests
+web/         Next.js live interactive demo (Vercel-ready; see web/README.md)
+scripts/     local gnodev rehearsal, gnodev E2E, live Onyx E2E (v0 + v1), mock webhook
 ```
 
 ## Testing
 
 ```bash
 # Gno contracts (from contracts/, with GNOROOT pointing at a Gno v1.8.0 checkout)
-gno test ./gno.land/r/<ns>/axon/v0        # 11 tests
-gno lint ./gno.land/...                   # clean on all 4 packages
+gno test ./gno.land/r/<ns>/axon/v1        # 17 tests (the v0 suite has 11)
+gno lint ./gno.land/...                   # clean on all 8 packages (v0 + v1)
 
 # CLI
-cd cli && go test ./...                   # 12 tests
+cd cli && go test ./...                   # 15 tests
+
+# Web demo
+cd web && npm test                        # 10 tests (HMAC verify + qeval parser)
 
 # Local end-to-end against gnodev
 scripts/rehearsal.sh                      # full money cycle + invariant
