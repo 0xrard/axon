@@ -8,6 +8,9 @@ Live on the Onyx testnet (`onyx-1`) — see the deployment table below.
 monitor, Adena wallet actions, and an HMAC webhook verifier (source in
 [`web/`](web/README.md)).
 
+**On-chain (gnoweb):** https://onyx.testnets.gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
+— the v1 core realm rendered natively, with its Control Center pages.
+
 > **v1 is live** (deployed 2 Dec 2026, same namespace): per-topic publisher
 > ACLs, per-topic bounded outboxes, **fee-sponsored delivery** (subscriptions
 > escrow a per-delivery reward that relayers earn), optional relayer
