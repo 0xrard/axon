@@ -32,7 +32,14 @@ No build settings need changing. Optional environment variables:
 - **`/api/rpc`** — server-side `vm/qeval` proxy. Not an open proxy: an
   expression is forwarded only if it targets one of the three axon v1
   realms (`axon/v1`, `axon_vault/v1`, `axon_sub/v1`) and calls a
-  whitelisted read-only getter with at most one integer argument.
+  whitelisted read-only getter with at most one integer argument. It also
+  serves one fixed, parameter-less chain `status` read (latest block
+  height) for the header.
+- **Layout** — three tabs: **Home** (monitor), **CLI** (gnoweb forms +
+  `axon` CLI fallback), **Playground** (webhook verifier + composer). The
+  Home tab also carries a guided coach-marks demo tour (opt-in, never
+  auto-starts) and a Live Activity timeline + sparkline derived from
+  snapshot diffs between polls.
 - **Monitor** — Jobs/Due, Topics (with `[ACL]` modes), vault `Ticks` /
   `AccruedNow`, demo-sub `GoodCount`, DLQ length, plus Jobs, Topics & Subs,
   Outbox & Pending Deliveries, and DLQ panels. Pending deliveries show the
@@ -52,6 +59,12 @@ No build settings need changing. Optional environment variables:
   renders the verification result (valid, expected/received signatures,
   event) directly from the POST response — verification is always
   demonstrable, warm instance or not.
+- **`/api/webhook/compose`** — the Playground composer: the browser sends
+  a self-composed event body; the server signs it and runs it through the
+  same ingest path. With `tamper: true` it changes one character after
+  signing so verification fails, demonstrating tamper evidence. Following
+  the signing-oracle rule, the response never returns the expected
+  signature.
 
 ## Tests
 

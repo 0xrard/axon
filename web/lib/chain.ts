@@ -98,6 +98,18 @@ async function qevalJSON<T>(expr: string): Promise<T> {
   return JSON.parse(v as string) as T;
 }
 
+export async function fetchBlockHeight(): Promise<number> {
+  const res = await fetch("/api/rpc", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status: true }),
+    cache: "no-store",
+  });
+  const json = (await res.json()) as { ok: boolean; height?: number };
+  if (!json.ok || !json.height) throw new Error("status read failed");
+  return json.height;
+}
+
 export async function fetchSnapshot(): Promise<ChainSnapshot> {
   const [jobs, due, topics, pending, dlq, dlqLen, ticks, accrued, goodCount, lastEventId] =
     await Promise.all([

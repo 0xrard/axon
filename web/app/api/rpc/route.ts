@@ -40,6 +40,39 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ ok: false, error: "invalid JSON body" }, { status: 400 });
   }
+
+  // Fixed, parameter-less chain status read (latest block height) for
+  // the header. Not a general RPC passthrough: the method is hard-coded
+  // here and the caller supplies nothing but { status: true }.
+  if ((body as { status?: unknown })?.status === true) {
+    const rpcUrl = process.env.AXON_RPC_URL || DEFAULT_RPC_URL;
+    try {
+      const res = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "status", params: {} }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) {
+        return NextResponse.json({ ok: false, error: `upstream RPC HTTP ${res.status}` }, { status: 502 });
+      }
+      const json = (await res.json()) as {
+        result?: { sync_info?: { latest_block_height?: string | number } };
+      };
+      const height = Number(json.result?.sync_info?.latest_block_height ?? 0);
+      if (!height) {
+        return NextResponse.json({ ok: false, error: "no block height in status response" }, { status: 502 });
+      }
+      return NextResponse.json({ ok: true, height });
+    } catch (e) {
+      return NextResponse.json(
+        { ok: false, error: e instanceof Error ? e.message : "upstream fetch failed" },
+        { status: 502 },
+      );
+    }
+  }
+
   const expr = validateExpr((body as { expr?: unknown })?.expr);
   if (!expr) {
     return NextResponse.json(
