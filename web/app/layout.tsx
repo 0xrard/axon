@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "axon v1 — Live Interactive Demo (Onyx)",
+  title: "Axon v1",
   description:
     "Live monitor and interactive demo for axon v1, the keeper + event bus realm on Gno.land Onyx testnet.",
 };
