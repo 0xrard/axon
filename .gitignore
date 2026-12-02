@@ -1,0 +1,14 @@
+# Secrets and key material — never commit
+ACCOUNT-CREDENTIALS.txt
+ACCOUNT.md
+*keybase*/
+.axon/
+.dev/
+
+# Local config and runtime state
+config.json
+*.log
+webhook-inbox.jsonl
+
+# Build outputs
+cli/axon
