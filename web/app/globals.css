@@ -250,17 +250,6 @@ code.cmd {
 .segs i { width: 14px; height: 8px; border-radius: 2px; border: 1px solid var(--border); background: transparent; }
 .segs i.hit { background: var(--bad); border-color: var(--bad); }
 
-/* Live Activity: vertical timeline + sparkline */
-.activity-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 28px; align-items: start; }
-@media (max-width: 900px) { .activity-grid { grid-template-columns: minmax(0, 1fr); } }
-.timeline { position: relative; margin-left: 5px; padding-left: 22px; border-left: 2px solid var(--border); }
-.tl-item { position: relative; padding: 7px 0; font-size: 13px; line-height: 1.5; }
-.tl-item time { color: var(--muted); font-size: 12px; margin-right: 8px; }
-.tl-dot { position: absolute; left: -29px; top: 11px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border); }
-.tl-dot.ok { border-color: var(--accent); background: var(--accent); }
-.tl-dot.bad { border-color: var(--bad); background: var(--bad); }
-.spark-legend { display: flex; justify-content: space-between; margin-top: 8px; }
-
 /* CLI command blocks with a copy icon at the right end */
 .cmdblock { position: relative; padding-right: 48px !important; }
 .copy-btn {

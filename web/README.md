@@ -38,8 +38,7 @@ No build settings need changing. Optional environment variables:
 - **Layout** — three tabs: **Home** (monitor), **CLI** (gnoweb forms +
   `axon` CLI fallback), **Playground** (webhook verifier + composer). The
   Home tab also carries a guided coach-marks demo tour (opt-in, never
-  auto-starts) and a Live Activity timeline + sparkline derived from
-  snapshot diffs between polls.
+  auto-starts).
 - **Monitor** — Jobs/Due, Topics (with `[ACL]` modes), vault `Ticks` /
   `AccruedNow`, demo-sub `GoodCount`, DLQ length, plus Jobs, Topics & Subs,
   Outbox & Pending Deliveries, and DLQ panels. Pending deliveries show the

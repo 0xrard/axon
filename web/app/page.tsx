@@ -39,18 +39,6 @@ interface ComposeView {
   sentBody: string;
 }
 
-interface ActivityItem {
-  time: string;
-  bad: boolean;
-  text: string;
-  note?: string;
-}
-
-interface Bar {
-  h: number;
-  bad: boolean;
-}
-
 const CLI_COMMANDS: { label: string; cmd: string }[] = [
   { label: "Accrue(100) on the demo vault (raw gnokey call; the CLI has no accrue subcommand)", cmd: "gnokey maketx call -pkgpath gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v1 -func Accrue -args 100 <your-key>" },
   { label: "Fund job #1 with 500,000 ugnot", cmd: "axon job fund 1 --amount 500000" },
@@ -66,10 +54,6 @@ function fmt(n: number): string {
 
 function shortAddr(a: string): string {
   return a.length > 12 ? `${a.slice(0, 5)}...${a.slice(-4)}` : a;
-}
-
-function hhmm(d: Date): string {
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 function CopyCmd({ cmd }: { cmd: string }) {
@@ -93,101 +77,6 @@ function CopyCmd({ cmd }: { cmd: string }) {
       </button>
     </code>
   );
-}
-
-// Derive Live Activity items + sparkline bars from the difference
-// between two consecutive snapshots. Everything here is observed state
-// change — nothing is invented: an item appears only when the chain
-// state actually moved between polls.
-function diffSnapshots(
-  prev: ChainSnapshot,
-  next: ChainSnapshot,
-): { items: ActivityItem[]; bars: Bar[] } {
-  const items: ActivityItem[] = [];
-  const bars: Bar[] = [];
-  const time = hhmm(new Date());
-  const key = (p: PendingDelivery) => `${p.eventId}-${p.subId}`;
-  const nextPending = new Set(next.pending.map(key));
-  const disappeared = prev.pending.filter((p) => !nextPending.has(key(p)));
-  let successes = Math.max(0, next.goodCount - prev.goodCount);
-  let failures = Math.max(0, next.dlqLen - prev.dlqLen);
-
-  for (const p of disappeared) {
-    if (successes > 0) {
-      successes--;
-      items.push({
-        time,
-        bad: false,
-        text: `Delivery of event ${p.eventId} → sub #${p.subId} succeeded`,
-        note: p.rewardUgnot > 0 ? `(+${fmt(p.rewardUgnot)} from escrow)` : undefined,
-      });
-      bars.push({ h: 55, bad: false });
-    } else {
-      failures = Math.max(0, failures - 1);
-      items.push({
-        time,
-        bad: true,
-        text: `Delivery of event ${p.eventId} → sub #${p.subId} failed, moved to the DLQ`,
-      });
-      bars.push({ h: 66, bad: true });
-    }
-  }
-  while (successes > 0) {
-    successes--;
-    items.push({ time, bad: false, text: "Delivery succeeded" });
-    bars.push({ h: 55, bad: false });
-  }
-  while (failures > 0) {
-    failures--;
-    items.push({ time, bad: true, text: "Delivery failed, moved to the DLQ" });
-    bars.push({ h: 66, bad: true });
-  }
-
-  for (const j of next.jobs) {
-    const pj = prev.jobs.find((x) => x.id === j.id);
-    if (!pj) continue;
-    if (j.executions > pj.executions) {
-      items.push({
-        time,
-        bad: false,
-        text:
-          j.name === "vault"
-            ? `Job #${j.id} executed · event tick-${next.ticks} published`
-            : `Job #${j.id} executed · event published`,
-      });
-      bars.push({ h: 80, bad: false });
-    }
-    if (j.balance > pj.balance) {
-      items.push({ time, bad: false, text: `Job #${j.id} funded with ${fmt(j.balance - pj.balance)}` });
-      bars.push({ h: 38, bad: false });
-    }
-  }
-
-  const prevSubs = new Map(prev.topics.flatMap((t) => t.subscribers).map((s) => [s.id, s]));
-  for (const s of next.topics.flatMap((t) => t.subscribers)) {
-    const ps = prevSubs.get(s.id);
-    if (ps && s.balance > ps.balance) {
-      items.push({
-        time,
-        bad: false,
-        text: `Subscription #${s.id} escrow funded with ${fmt(s.balance - ps.balance)}`,
-      });
-      bars.push({ h: 38, bad: false });
-    }
-  }
-  return { items, bars };
-}
-
-// Seed the sparkline from the first snapshot: one bar per recent event,
-// with a red bar after any event that has a DLQ entry.
-function seedBars(s: ChainSnapshot): Bar[] {
-  const bars: Bar[] = [];
-  const dlqEvents = new Set(s.dlq.map((d) => d.eventId));
-  for (const e of [...s.events].sort((a, b) => a.id - b.id)) {
-    bars.push({ h: 62, bad: false });
-    if (dlqEvents.has(e.id)) bars.push({ h: 66, bad: true });
-  }
-  return bars.slice(-18);
 }
 
 type View = "home" | "cli" | "playground";
@@ -218,31 +107,16 @@ export default function Page() {
     `{"id": 7, "topic": "vault.tick", "source": "${CORE}", "payload": "hello-judges"}`,
   );
   const [composeView, setComposeView] = useState<ComposeView | null>(null);
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
-  const [bars, setBars] = useState<Bar[]>([]);
   const [ticksHistory, setTicksHistory] = useState<number[]>([]);
   const [flash, setFlash] = useState(false);
   const prevSnap = useRef<ChainSnapshot | null>(null);
-  const seeded = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const s = await fetchSnapshot();
       const prev = prevSnap.current;
-      if (prev) {
-        const { items, bars: newBars } = diffSnapshots(prev, s);
-        if (items.length) {
-          setActivity((old) => [...items.reverse(), ...old].slice(0, 8));
-          setBars((old) => [...old, ...newBars].slice(-18));
-          setFlash(true);
-        } else {
-          setFlash(false);
-        }
-      } else if (!seeded.current) {
-        seeded.current = true;
-        setBars(seedBars(s));
-      }
+      setFlash(!!prev && s.ticks > prev.ticks);
       prevSnap.current = s;
       setTicksHistory((old) => [...old, s.ticks].slice(-7));
       setSnap(s);
@@ -687,58 +561,6 @@ export default function Page() {
                 )}
               </section>
             </div>
-
-            <section className="panel mt">
-              <h2>Live Activity</h2>
-              <div className="activity-grid">
-                <div>
-                  <div className="timeline">
-                    {activity.length === 0 ? (
-                      <div className="tl-item">
-                        <span className="tl-dot" />
-                        <span className="note">No activity observed yet in this session — executions, deliveries and fundings appear here as they happen on-chain.</span>
-                      </div>
-                    ) : (
-                      activity.map((a, i) => (
-                        <div className="tl-item" key={i}>
-                          <span className={`tl-dot ${a.bad ? "bad" : "ok"}`} />
-                          <time>{a.time}</time>
-                          {a.text}
-                          {a.note && <span className="note"> {a.note}</span>}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <p className="note" style={{ marginTop: 12 }}>
-                    Updated automatically from on-chain data on every refresh. Showing the last 8 activities.
-                  </p>
-                </div>
-                <div>
-                  <svg viewBox="0 0 260 90" style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Activity sparkline">
-                    {bars.map((b, i) => (
-                      <rect
-                        key={i}
-                        x={i * 14}
-                        y={84 - b.h}
-                        width="9"
-                        height={b.h}
-                        rx="2"
-                        fill={b.bad ? "var(--bad)" : "var(--accent)"}
-                        opacity={0.55 + (i % 3) * 0.2}
-                      />
-                    ))}
-                    <rect x="0" y="84" width="260" height="1" fill="var(--border)" />
-                  </svg>
-                  <div className="note spark-legend">
-                    <span>
-                      <span style={{ color: "var(--accent)" }}>■</span> succeeded{"  "}
-                      <span style={{ color: "var(--bad)" }}>■</span> failed
-                    </span>
-                    <span>oldest → newest · last {bars.length} events</span>
-                  </div>
-                </div>
-              </div>
-            </section>
           </>
         )}
 
