@@ -235,10 +235,12 @@ Verify with constant-time comparison (`hmac.Equal` in Go,
    the keeper's job discovery. `CheckJob` (which does call the target) is used
    only per-job.
 5. **Bounded everything.** Caps on subscribers per topic (32), topics (256),
-   outbox retention (100 events), DLQ and execution history rings (100),
+   outbox retention (32 events/topic in v1, 100 global in v0), DLQ and
+   execution history rings (100),
    payload size (512 bytes), and per-execution reward (10 GNOT).
 6. **Invariants under test.** `BalanceInvariant()` — realm bank balance ≥ job
-   deposits + pending keeper rewards — is asserted in unit tests, in the
+   deposits + subscription escrows + pending rewards — is asserted in unit
+   tests, in the
    local `gnodev` rehearsal, and was verified live on Onyx. Delivery
    reentrancy is covered by the `Sneaky` test handler; the v0 suite is
    11 Gno tests + 13 Go tests, and v1 extends it to **17 Gno tests + 15 Go

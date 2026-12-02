@@ -14,7 +14,9 @@ import { ingestWebhook, listEntries } from "@/lib/store";
 // Invalid deliveries are still stored (they show as INVALID in the
 // feed) but answered with HTTP 401, per webhook convention.
 // GET: returns the buffered feed for this server instance, with the
-// expected signatures stripped for the same reason.
+// expected signatures stripped for the same reason — and the stored
+// signature of compose entries blanked, because for a caller-chosen
+// body the server-generated signature would be a signing oracle.
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,9 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const { source } = webhookSecret();
-  const entries = listEntries().map(({ expectedSig: _stripped, ...rest }) => rest);
+  const entries = listEntries().map(({ expectedSig: _stripped, origin, ...rest }) =>
+    origin === "compose" ? { ...rest, receivedSig: "" } : rest,
+  );
   return NextResponse.json({
     entries,
     secretSource: source,

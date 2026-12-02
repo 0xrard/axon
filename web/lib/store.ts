@@ -12,6 +12,7 @@ import { verifySignature, type VerifyResult } from "./verify";
 
 export interface WebhookEntry {
   receivedAt: string; // ISO timestamp
+  origin: "post" | "compose" | "test";
   valid: boolean;
   expectedSig: string;
   receivedSig: string;
@@ -35,6 +36,7 @@ export function ingestWebhook(
   secret: string,
   rawBody: string,
   signatureHeader: string | null,
+  origin: "post" | "compose" | "test" = "post",
 ): { entry: WebhookEntry; verify: VerifyResult } {
   const verify = verifySignature(secret, rawBody, signatureHeader);
   let event: unknown = null;
@@ -46,6 +48,7 @@ export function ingestWebhook(
   const rec = (event ?? {}) as Record<string, unknown>;
   const entry: WebhookEntry = {
     receivedAt: new Date().toISOString(),
+    origin,
     valid: verify.valid,
     expectedSig: verify.expected,
     receivedSig: verify.received,

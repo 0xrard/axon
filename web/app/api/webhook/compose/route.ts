@@ -13,10 +13,14 @@ import { ingestWebhook } from "@/lib/store";
 // fails — demonstrating that HMAC catches any post-signing change.
 //
 // Signing-oracle discipline (same rule the auditor set for the webhook
-// POST): this response NEVER returns the expected signature. It returns
-// only the verification outcome, the signature that was presented, and
-// the exact body that was verified, so nothing here can be replayed as
-// a valid signature for a different body.
+// POST): this response NEVER returns a signature — neither the expected
+// one nor the presented one. The body here is caller-chosen and the
+// server signs it, so the presented signature IS a valid signature for
+// that body; returning it would let anyone obtain a valid signature
+// for an arbitrary payload and replay it to POST /api/webhook. The
+// response carries only the verification outcome and the exact body
+// that was verified. For the same reason the feed (GET /api/webhook)
+// blanks the stored signature of compose entries.
 
 export const dynamic = "force-dynamic";
 
@@ -53,11 +57,10 @@ export async function POST(req: Request) {
   const { secret, source } = webhookSecret();
   const signature = signBody(secret, body);
   const sentBody = tamper === true ? flipOneChar(body) : body;
-  const { entry } = ingestWebhook(secret, sentBody, signature);
+  const { entry } = ingestWebhook(secret, sentBody, signature, "compose");
   return NextResponse.json({
     ok: true,
     valid: entry.valid,
-    receivedSig: entry.receivedSig,
     event: entry.event,
     sentBody,
     tampered: tamper === true,

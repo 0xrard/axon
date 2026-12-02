@@ -25,7 +25,7 @@ export async function POST() {
   };
   const rawBody = JSON.stringify(event);
   const signature = signBody(secret, rawBody);
-  const { entry } = ingestWebhook(secret, rawBody, signature);
+  const { entry } = ingestWebhook(secret, rawBody, signature, "test");
   return NextResponse.json({
     valid: entry.valid,
     expectedSig: entry.expectedSig,
