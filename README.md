@@ -4,6 +4,10 @@
 
 Live on the Onyx testnet (`onyx-1`) — see the deployment table below.
 
+**Live interactive demo:** https://axon-five-omega.vercel.app/ — live Onyx
+monitor, Adena wallet actions, and an HMAC webhook verifier (source in
+[`web/`](web/README.md)).
+
 > **v1 is live** (deployed 2 Dec 2026, same namespace): per-topic publisher
 > ACLs, per-topic bounded outboxes, **fee-sponsored delivery** (subscriptions
 > escrow a per-delivery reward that relayers earn), optional relayer

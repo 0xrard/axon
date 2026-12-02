@@ -17,42 +17,83 @@ body {
   color: var(--text);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
 h1 { font-size: 22px; margin: 0 0 4px; }
-h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.sub { color: var(--muted); margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+.sub { color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+
+/* Sticky top header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(13, 17, 23, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand-name { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.live-status { color: var(--muted); font-size: 12.5px; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.install-banner {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  justify-content: space-between;
+}
+
 .strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .metric {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
 }
 .metric .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
-.metric .v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+.metric .v { font-size: 22px; font-weight: 600; margin-top: 3px; }
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+@media (max-width: 900px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
 }
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 14px;
+  padding: 16px;
   overflow-x: auto;
 }
 table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
+td.nowrap, .nowrap { white-space: nowrap; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; word-break: break-all; }
 .badge {
   display: inline-block;
@@ -61,6 +102,7 @@ th { color: var(--muted); font-weight: 600; }
   font-size: 11px;
   font-weight: 700;
   border: 1px solid var(--border);
+  white-space: nowrap;
 }
 .badge.ok { color: var(--accent); border-color: var(--accent); }
 .badge.bad { color: var(--bad); border-color: var(--bad); }
@@ -74,6 +116,7 @@ button {
   padding: 6px 12px;
   cursor: pointer;
   font-size: 13px;
+  white-space: nowrap;
 }
 button:hover { border-color: var(--link); }
 button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
@@ -82,6 +125,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .mt { margin-top: 12px; }
 .note { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .err { color: var(--bad); }
+details summary { cursor: pointer; color: var(--link); font-size: 13px; }
 code.cmd {
   display: block;
   background: #0a0e14;
@@ -94,5 +138,5 @@ code.cmd {
   white-space: pre-wrap;
   word-break: break-all;
 }
-.feed-item { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.feed-item { border-bottom: 1px solid var(--border); padding: 10px 0; }
 .feed-item:last-child { border-bottom: none; }
