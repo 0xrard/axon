@@ -8,26 +8,28 @@ Live on **Gno.land mainnet** (`gnoland-1`) and the Onyx testnet (`onyx-1`) — s
 monitor, Adena wallet actions, and an HMAC webhook verifier (source in
 [`web/`](web/README.md)).
 
-**On-chain (gnoweb, mainnet):** https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
-— the v1 core realm rendered natively, with its Control Center pages.
+**On-chain (gnoweb, mainnet):** https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2
+— the v2 core realm rendered natively, with its Control Center pages.
 Testnet mirror: https://onyx.testnets.gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
 
-> **v1 is live** (deployed 2 Dec 2026, same namespace): per-topic publisher
+> **v2 is live on mainnet** (deployed 23 Dec 2026, same namespace): per-topic publisher
 > ACLs, per-topic bounded outboxes, **fee-sponsored delivery** (subscriptions
 > escrow a per-delivery reward that relayers earn), optional relayer
 > allowlists with an owner escape hatch, and a gnoweb **Control Center**
 > (720×200 multi-panel SVG with a live balance-invariant badge and an
 > execution sparkline, full tables, and `$help&func=` action links on seven
-> pages). v1 is the primary deployment below; v0 remains live and untouched
-> as a fallback, and its known limitations (items 8–11) record what v1 set
-> out to fix.
+> pages). v2 is the primary deployment below. It fixes two issues found in
+> v1: interval-0 jobs could execute repeatedly within one block (now at
+> most once per block, as documented), and the demo vault's `Accrue` was
+> permissionless (now owner-only). v1 remains live as legacy — do not fund
+> interval-0 jobs there; v0 remains untouched as a fallback.
 
 ## Architecture
 
 ```
                         Gno.land (Onyx, onyx-1)
  ┌──────────────────────────────────────────────────────────────┐
- │  target realm                core realm r/<ns>/axon/v1       │
+ │  target realm                core realm r/<ns>/axon/v2       │
  │  ┌─────────────┐  RegisterJob  ┌───────────────────────────┐ │
  │  │ axon_vault  │ ─────────────▶│ KEEPER                    │ │
  │  │ CheckUpkeep │               │  jobs, escrowed balances, │ │
@@ -60,22 +62,24 @@ Testnet mirror: https://onyx.testnets.gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5
 
 Deployer / namespace: `g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv`
 
-All four v1 packages are deployed on mainnet (16 Dec 2026) and passed GPAS:
+The v2 packages are deployed on mainnet (23 Dec 2026) and passed GPAS:
 
-- Library: `gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1`
-- Core realm: [`gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1`](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1)
-- Demo vault: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v1`
-- Demo subscriber: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_sub/v1`
+- Library (unchanged): `gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1`
+- Core realm: [`gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2`](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2)
+- Demo vault: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v2`
+- Demo subscriber: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_sub/v2`
 
-A full live cycle has run on mainnet: job `vault` registered and funded,
-topic `vault.tick` created, `ExecuteJob` produced `executed:tick-1`, the
-event was delivered to the healthy subscriber, the delivery reward was
-paid from escrow, `BalanceInvariant()` returned `true`, and rewards were
-claimed. Browse the mainnet Control Center:
-[home](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1) ·
-[:jobs](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:jobs) ·
-[:topics](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:topics) ·
-[:history](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:history)
+The demo job `vault` is registered and funded on v2, with
+`BalanceInvariant()` returning `true`. Browse the mainnet Control Center:
+[home](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2) ·
+[:jobs](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2:jobs) ·
+[:topics](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2:topics) ·
+[:history](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2:history)
+
+Legacy v1 (`axon/v1`, `axon_vault/v1`, `axon_sub/v1`, deployed 16 Dec 2026)
+remains live but is superseded: interval-0 jobs there can execute
+repeatedly within one block, so do not fund them. The v1 demo job is
+paused. A full live cycle ran on v1 mainnet before the pause.
 
 **Looking for first external integrations.** If your realm needs scheduled
 upkeep or pub/sub events, integrate using the section below and open an
@@ -85,7 +89,7 @@ issue with what worked and what broke.
 
 Deployer / namespace: `g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv`
 
-### v1 (primary)
+### v1 (testnet deployment; mainnet primary is v2 above)
 
 | Package | Height | Deploy TX |
 |---|---|---|
@@ -145,7 +149,7 @@ package myrealm
 
 import (
     lib  "gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1"
-    core "gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1"
+    core "gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v2"
 )
 
 // target is a package-level value of a type implementing both
@@ -168,10 +172,10 @@ func (t *myTarget) OnEvent(cur realm, ev lib.Event) { t.received++ }
 // Called once, from your own realm (e.g. an Init or admin function).
 // Note cross(cur): cross-realm calls take the crossing realm value.
 func RegisterSelf(cur realm, owner address) {
-    core.CreateTopic(cross(cur), "myrealm.tick", owner, true)         // optional; owner + open-or-ACL mode (v1)
+    core.CreateTopic(cross(cur), "myrealm.tick", owner, true)         // optional; owner + open-or-ACL mode
     core.RegisterJob(cross(cur), "my-job", owner, target, 0,        // interval blocks (0 = every block)
         200_000, 3)                                                 // reward ugnot, max failures
-    core.Subscribe(cross(cur), "myrealm.tick", owner, target, 3, 0) // handler, max failures, delivery reward ugnot (v1; 0 = self-hosted)
+    core.Subscribe(cross(cur), "myrealm.tick", owner, target, 3, 0) // handler, max failures, delivery reward ugnot (0 = self-hosted)
 }
 ```
 
@@ -183,6 +187,8 @@ send (the CLI wraps this: `axon job fund <id> --amount <ugnot>`).
 Requires Go (the CLI is **stdlib-only**, it builds offline) and `gnokey` from
 the Gno v1.8.0 toolchain for signing. Keys never leave your gnokey keybase;
 the key password is read from the `AXON_KEY_PASSWORD` environment variable.
+
+The example below targets the Onyx testnet v1 deployment. For mainnet, point `--core`, `--vault`, and `--sub` at the v2 realms listed above.
 
 ```bash
 cd cli && go build -o axon .
@@ -223,6 +229,23 @@ X-Axon-Signature: sha256=<hex(hmac-sha256(secret, raw-body))>
 
 Verify with constant-time comparison (`hmac.Equal` in Go,
 `crypto.timingSafeEqual` in Node, `hmac.compare_digest` in Python).
+
+## Roadmap
+
+Direction, not dates — ordered by what makes axon useful to other realms
+first:
+
+1. **Real integrations.** Copy-paste examples and reference realms (a
+   yield-harvesting vault, a self-closing auction, periodic reward
+   distribution) so the first external job is easy to register and fund.
+2. **Richer triggers.** Beyond block intervals: cron-style schedules,
+   condition triggers (execute when a value crosses a threshold), and
+   chained workflows where one job's completion triggers the next.
+3. **Off-chain event access.** A small SDK so applications outside Gno can
+   subscribe to realm events over the existing HMAC-signed webhooks, with
+   visible retry and dead-letter handling.
+4. **Keeper economics.** Keeper reputation, optional bonding, and
+   transparent fees — only once real usage exists to design against.
 
 ## Design decisions & honest limitations
 
@@ -343,7 +366,7 @@ Verify with constant-time comparison (`hmac.Equal` in Go,
 ## Repository layout
 
 ```
-contracts/   Gno packages v0 + v1 (pure lib, core realm, two demo realms) + gnowork.toml
+contracts/   Gno packages v0 + v1 + v2 (pure lib, core realm, two demo realms) + gnowork.toml
 cli/         Go CLI + daemon (stdlib only, defaults to the v1 paths) and its unit tests
 web/         Next.js live interactive demo (Vercel-ready; see web/README.md)
 scripts/     local gnodev rehearsal, gnodev E2E, live Onyx E2E (v0 + v1), mock webhook
