@@ -2,14 +2,15 @@
 
 **axon is a Chainlink-Automation-style keeper network and a pub/sub event bus combined in one Gno.land realm, with a Go CLI/daemon that executes jobs, delivers events one transaction at a time, and relays them off-chain as HMAC-signed webhooks.**
 
-Live on the Onyx testnet (`onyx-1`) — see the deployment table below.
+Live on **Gno.land mainnet** (`gnoland-1`) and the Onyx testnet (`onyx-1`) — see the deployment tables below.
 
 **Live interactive demo:** https://axon-five-omega.vercel.app/ — live Onyx
 monitor, Adena wallet actions, and an HMAC webhook verifier (source in
 [`web/`](web/README.md)).
 
-**On-chain (gnoweb):** https://onyx.testnets.gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
+**On-chain (gnoweb, mainnet):** https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
 — the v1 core realm rendered natively, with its Control Center pages.
+Testnet mirror: https://onyx.testnets.gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1
 
 > **v1 is live** (deployed 2 Dec 2026, same namespace): per-topic publisher
 > ACLs, per-topic bounded outboxes, **fee-sponsored delivery** (subscriptions
@@ -55,7 +56,32 @@ monitor, Adena wallet actions, and an HMAC webhook verifier (source in
 - **Pure package** `p/<ns>/axon/v1`: shared interfaces (`UpkeepTarget`, `EventHandler`), view structs, validation, and the status SVG used by `Render()`.
 - **CLI/daemon**: keeper loop polls the DoS-proof `DueJobsJSON()` getter (core state only) and confirms each candidate with a per-job `CheckJob`; delivery loop drains `PendingDeliveriesJSON()`; webhook loop relays `EventsSinceJSON(cursor)` with a persisted cursor, retry + exponential backoff, and HMAC-SHA256 signatures.
 
-## Live deployment — Onyx (`onyx-1`)
+## Live deployment — Gno.land mainnet (`gnoland-1`)
+
+Deployer / namespace: `g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv`
+
+All four v1 packages are deployed on mainnet (16 Dec 2026) and passed GPAS:
+
+- Library: `gno.land/p/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1`
+- Core realm: [`gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1`](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1)
+- Demo vault: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_vault/v1`
+- Demo subscriber: `gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon_sub/v1`
+
+A full live cycle has run on mainnet: job `vault` registered and funded,
+topic `vault.tick` created, `ExecuteJob` produced `executed:tick-1`, the
+event was delivered to the healthy subscriber, the delivery reward was
+paid from escrow, `BalanceInvariant()` returned `true`, and rewards were
+claimed. Browse the mainnet Control Center:
+[home](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1) ·
+[:jobs](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:jobs) ·
+[:topics](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:topics) ·
+[:history](https://gno.land/r/g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv/axon/v1:history)
+
+**Looking for first external integrations.** If your realm needs scheduled
+upkeep or pub/sub events, integrate using the section below and open an
+issue with what worked and what broke.
+
+## Live deployment — Onyx testnet (`onyx-1`)
 
 Deployer / namespace: `g17eyqvaxkmuz6lw4u24j2cnuld04q5wz0tz9rmv`
 
